@@ -31,7 +31,9 @@ export function parseInput(input) {
   if ((m = s.match(/(?:pubmed\.ncbi\.nlm\.nih\.gov\/|pmid:?\s*)(\d{5,9})/i))) return { kind: "pmid", id: m[1] };
   if ((m = s.match(/(PMC\d{5,9})/i))) return { kind: "pmcid", id: m[1].toUpperCase() };
   if ((m = s.match(/10\.\d{4,9}\/[^\s"<>]+/))) return { kind: "doi", id: cleanDoi(m[0]) };
+  if ((m = s.match(/sciencedirect\.com\/science\/article\/(?:abs\/)?pii\/([A-Z0-9]{10,20})/i))) return { kind: "pii", id: m[1].toUpperCase() };
   if ((m = s.match(/nature\.com\/articles\/([a-z0-9\-]+)/i))) return { kind: "doi", id: `10.1038/${m[1]}` };
+  if ((m = s.match(/pubs\.rsc\.org\/[a-z]{2}\/content\/article(?:landing|html|pdf)\/\d{4}\/[a-z]+\/([a-z0-9]+)/i))) return { kind: "doi", id: `10.1039/${m[1].toLowerCase()}` };
   if (/^https:\/\//i.test(s)) return { kind: "url", id: s };
   return null;
 }
@@ -132,6 +134,29 @@ async function crossref(doi) {
   };
 }
 
+// Europe PMC holds PubMed abstracts, including many publishers that keep
+// abstracts out of OpenAlex and Crossref.
+async function europePmc(query) {
+  const r = await getJson(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(query)}&resultType=core&format=json&pageSize=1`).catch(() => null);
+  const w = r?.resultList?.result?.[0];
+  if (!w) return null;
+  return {
+    title: stripTags(w.title || "").replace(/\.$/, ""),
+    authors: (w.authorList?.author || []).map(a => a.fullName).filter(Boolean),
+    journal: w.journalInfo?.journal?.title || "",
+    year: String(w.pubYear || ""),
+    doi: w.doi || "",
+    abstract: cleanAbstract(w.abstractText || ""),
+    url: w.doi ? `https://doi.org/${w.doi}` : "",
+    source: "Europe PMC",
+  };
+}
+
+async function crossrefByPii(pii) {
+  const r = await getJson(`https://api.crossref.org/works?filter=alternative-id:${encodeURIComponent(pii)}&rows=1`).catch(() => null);
+  return r?.message?.items?.[0]?.DOI || "";
+}
+
 async function semanticScholar(key) {
   const fields = "title,abstract,authors,venue,year,externalIds,url,tldr";
   const w = await getJson(`https://api.semanticscholar.org/graph/v1/paper/${encodeURIComponent(key)}?fields=${fields}`).catch(() => null);
@@ -215,6 +240,7 @@ function merge(base, extra) {
 async function resolveDoi(doi) {
   let p = await openAlex(`doi:${doi}`);
   if (!p?.abstract) p = merge(p, await crossref(doi));
+  if (!p?.abstract) p = merge(p, await europePmc(`DOI:"${doi}"`));
   if (!p?.abstract) p = merge(p, await semanticScholar(`DOI:${doi}`));
   if (!p?.abstract) p = merge(p, await publisherPage(`https://doi.org/${doi}`));
   if (p && !p.doi) p.doi = doi;
@@ -234,9 +260,14 @@ export async function resolve(parsed) {
     case "pmcid": {
       let p = await openAlex(`${parsed.kind}:${parsed.id}`);
       const s2key = parsed.kind === "pmid" ? `PMID:${parsed.id}` : `PMCID:${parsed.id.replace(/^PMC/, "")}`;
+      if (!p?.abstract) p = merge(p, await europePmc(parsed.kind === "pmid" ? `EXT_ID:${parsed.id} AND SRC:MED` : `PMCID:${parsed.id}`));
       if (!p?.abstract) p = merge(p, await semanticScholar(s2key));
       if (!p?.abstract && p?.doi) p = merge(p, await crossref(p.doi));
       return p;
+    }
+    case "pii": {
+      const doi = await crossrefByPii(parsed.id);
+      return doi ? resolveDoi(doi) : null;
     }
     case "url": {
       const page = await publisherPage(parsed.id);
