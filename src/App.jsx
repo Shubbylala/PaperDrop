@@ -137,19 +137,7 @@ export default function PaperDrop() {
       const res = await fetch("/api/chat", {
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({
-          model:"claude-sonnet-4-20250514",
-          max_tokens:1000,
-          system:`You convert journal abstracts into Gen Z social media carousels. Return ONLY valid JSON array of exactly 5 objects. No markdown, no backticks.
-[
-  {"type":"hook","emoji":"<emoji>","label":"THE FINDING","headline":"<punchy hook max 10 words>","subtext":"<1 sentence max 20 words>","bg":"linear-gradient(135deg,#7c3aed,#4f46e5)"},
-  {"type":"methods","emoji":"<emoji>","label":"THE STUDY","headline":"How they tested it","stats":[{"icon":"<emoji>","value":"<stat>","label":"<3 words>"},{"icon":"<emoji>","value":"<stat>","label":"<3 words>"},{"icon":"<emoji>","value":"<stat>","label":"<3 words>"}],"bg":"linear-gradient(135deg,#c026d3,#db2777)"},
-  {"type":"finding","emoji":"<emoji>","label":"KEY DATA","headline":"<short phrase>","bigStat":"<key number or %>","comparison":"<10 words of context>","bg":"linear-gradient(135deg,#e11d48,#ea580c)"},
-  {"type":"so-what","emoji":"<emoji>","label":"WHY IT MATTERS","points":["<12 words>","<12 words>","<12 words>"],"bg":"linear-gradient(135deg,#d97706,#ca8a04)","dark":true},
-  {"type":"citation","emoji":"<emoji>","label":"THE SOURCE","authors":"<Last et al Year>","journal":"<Journal>","doi":"<DOI or NA>","bg":"linear-gradient(135deg,#0d9488,#0891b2)"}
-]`,
-          messages:[{role:"user",content:`Convert this abstract: ${abstract}`}],
-        }),
+        body: JSON.stringify({ abstract }),
       });
       const data = await res.json();
       const text = data.content?.find(b=>b.type==="text")?.text || "";
