@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Fit } from "./Card.jsx";
+import { Fit, isPhoto } from "./Card.jsx";
 import { renderCards, canShareFiles, slug } from "./exportImages.js";
 
 // Three Minute Thesis: one static 16:9 slide (no animation, per 3MT rules)
@@ -33,7 +33,7 @@ export function SlideView({ slide, image, presenter }) {
         {image ? (
           <>
             <div style={{ height: 720, borderRadius: 44, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-              <img src={image.dataUrl || image.url} crossOrigin="anonymous" alt={image.topic || ""} style={{ maxWidth: "92%", maxHeight: "92%", objectFit: "contain" }} />
+              <img src={image.dataUrl || image.url} crossOrigin="anonymous" alt={image.topic || ""} style={isPhoto(image) ? { width: "100%", height: "100%", objectFit: "cover" } : { maxWidth: "92%", maxHeight: "92%", objectFit: "contain" }} />
             </div>
             <div style={{ marginTop: 16, fontSize: 20, color: "rgba(255,255,255,0.55)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               Image: {image.credit} · {image.license} · Wikimedia Commons

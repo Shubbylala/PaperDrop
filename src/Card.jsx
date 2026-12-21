@@ -15,6 +15,9 @@ export const THEMES = {
   citation: { bg: "linear-gradient(135deg,#0d9488,#0891b2)", label: "The source" },
 };
 
+// Photos fill their frame; diagrams and structures sit whole on white.
+export const isPhoto = (img) => /\.jpe?g(\/|\?|$)/i.test(decodeURIComponent(img?.url || ""));
+
 const FONT = "'Inter','SF Pro Display',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 
 // Hyphenated words ("Self-healing") stay on one line; the text shrinks instead.
@@ -98,7 +101,7 @@ export function CardView({ card, index, total, image, checked }) {
     body = image ? (
       <>
         <div style={{ height: 470, borderRadius: 36, overflow: "hidden", background: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <img src={image.dataUrl || image.url} crossOrigin="anonymous" alt={image.topic || ""} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+          <img src={image.dataUrl || image.url} crossOrigin="anonymous" alt={image.topic || ""} style={isPhoto(image) ? { width: "100%", height: "100%", objectFit: "cover" } : { maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
         </div>
         <div style={{ height: 30, marginTop: 8, fontSize: 19, color: mc, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           Image: {image.credit} · {image.license} · Wikimedia Commons
