@@ -24,18 +24,25 @@ function keepHyphens(text) {
 }
 
 // Shrinks its text until it fits its box without cutting or splitting words.
-function Fit({ text, max, min = 18, height, weight = 900, color, lh = 1.12, align = "left", family, style }) {
+export function Fit({ text, max, min = 18, height, weight = 900, color, lh = 1.12, align = "left", family, style }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    let size = max;
-    el.style.fontSize = `${size}px`;
-    let guard = 0;
-    while ((el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && size > min && guard++ < 80) {
-      size -= Math.max(1, Math.round(size * 0.05));
+    const fit = () => {
+      let size = max;
       el.style.fontSize = `${size}px`;
-    }
+      let guard = 0;
+      while ((el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && size > min && guard++ < 80) {
+        size -= Math.max(1, Math.round(size * 0.05));
+        el.style.fontSize = `${size}px`;
+      }
+    };
+    fit();
+    // Measure again once web fonts finish loading, since they change text width.
+    let live = true;
+    document.fonts?.ready?.then(() => { if (live) fit(); });
+    return () => { live = false; };
   }, [text, max, min, height]);
   return (
     <div ref={ref} style={{

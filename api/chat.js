@@ -39,6 +39,52 @@ Accuracy rules (most important):
 - Keep the hook punchy but true to the finding; never claim more than the authors claim.
 - For the citation card, copy authors, journal, year and DOI from the paper details when provided; use "NA" if unknown.`;
 
+// Three Minute Thesis (3MT): one static slide plus a spoken script. The
+// competition allows a single slide with no animation, judged by a
+// non-specialist audience, and talks of at most three minutes.
+const SYSTEM_PROMPT_3MT = `You help researchers prepare a Three Minute Thesis (3MT) talk from a paper abstract: one static slide and a spoken script, for an intelligent audience with no background in the field.
+
+Return ONLY one JSON object, with no markdown and no backticks, in exactly this shape:
+{
+  "slide": {
+    "title": "<curiosity-driven talk title, max 8 words, no jargon>",
+    "emoji": "<one emoji for the topic>",
+    "bigStat": "<the single most striking number from the abstract with its unit, max 8 characters; empty string if the abstract has no number>",
+    "statLabel": "<what that number means, max 8 words; empty string if no number>",
+    "takeaway": "<the one thing the audience should remember, one sentence, max 14 words>"
+  },
+  "script": [
+    {"part":"Hook","text":"<about 50 words: open with a vivid everyday image or question, no jargon>"},
+    {"part":"The problem","text":"<about 80 words: why this matters and what was not known>"},
+    {"part":"What we did","text":"<about 90 words: the approach in plain language>"},
+    {"part":"What we found","text":"<about 100 words: the key results, using the real numbers>"},
+    {"part":"Why it matters","text":"<about 80 words: the impact, then a memorable closing line that echoes the hook>"}
+  ],
+  "facts": [{"claim":"<each number or specific factual claim on the slide or in the script>","quote":"<the exact words from the abstract that support it, copied verbatim, max 30 words>"}],
+  "imageQuery": "<the main physical subject of the study as an English Wikipedia article title. Must be a material, molecule, organism, organ, object, place or natural phenomenon, never a person or company. Empty string if nothing fits>"
+}
+
+Rules:
+- The script is spoken by the researcher in the first person plural ("we"), conversational, short sentences, 380 to 420 words in total so it fits in under three minutes.
+- Use ONLY results and numbers stated in the abstract. Never invent data, sample sizes, institutions or effects. Analogies are welcome only when clearly framed as analogies.
+- Keep the slide minimal: the title, one big number or image, and one takeaway. No bullet lists.
+- Every entry in facts must quote the abstract word for word.`;
+
+function parse3MT(text) {
+  const raw = text.replace(/```json|```/g, "");
+  const obj = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+  const s = obj?.slide;
+  if (!s || typeof s.title !== "string" || typeof s.takeaway !== "string") throw new Error("bad slide");
+  if (!Array.isArray(obj.script) || obj.script.length < 3) throw new Error("bad script");
+  const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
+  return {
+    slide: { title: str(s.title, 120), emoji: str(s.emoji, 16), bigStat: str(s.bigStat, 20), statLabel: str(s.statLabel, 100), takeaway: str(s.takeaway, 200) },
+    script: obj.script.slice(0, 6).map(p => ({ part: str(p?.part, 40), text: str(p?.text, 1500) })).filter(p => p.text),
+    facts: Array.isArray(obj.facts) ? obj.facts.filter(f => f && typeof f.claim === "string").slice(0, 20) : [],
+    imageQuery: str(obj.imageQuery, 80),
+  };
+}
+
 function cleanMeta(meta) {
   if (!meta || typeof meta !== "object") return null;
   const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
@@ -98,9 +144,9 @@ export default async function handler(request) {
   if (request.method === "OPTIONS") return preflight(origin);
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
 
-  let abstract, meta, audience;
+  let abstract, meta, audience, format;
   try {
-    ({ abstract, meta, audience } = await request.json());
+    ({ abstract, meta, audience, format } = await request.json());
   } catch {
     return json({ error: "Invalid JSON" }, 400, origin);
   }
@@ -111,6 +157,7 @@ export default async function handler(request) {
     return json({ error: `Abstract is too long (max ${MAX_ABSTRACT_CHARS} characters)` }, 413, origin);
   }
   if (!AUDIENCES[audience]) audience = "public";
+  const is3MT = format === "3mt";
 
   const m = cleanMeta(meta);
   const details = m
@@ -120,6 +167,10 @@ export default async function handler(request) {
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
+      if (is3MT) {
+        const talk = parse3MT(await callClaude(SYSTEM_PROMPT_3MT, content));
+        return json({ talk, format: "3mt" }, 200, origin);
+      }
       const text = await callClaude(SYSTEM_PROMPT(audience), content);
       const result = parseResult(text);
       return json({ result, audience }, 200, origin);

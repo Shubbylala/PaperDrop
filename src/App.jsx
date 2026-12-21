@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CardView, CARD_W, CARD_H } from "./Card.jsx";
 import { factCheck } from "./factcheck.js";
 import { renderCards, canShareFiles, downloadZip, slug } from "./exportImages.js";
+import ThreeMTView from "./ThreeMT.jsx";
 
 const SAMPLE = {
   cards: [
@@ -148,6 +149,8 @@ export default function PaperDrop() {
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState("");
   const [shared, setShared] = useState(null); // carousel opened from a short link
+  const [format, setFormat] = useState("carousel"); // "carousel" or "3mt"
+  const [talk, setTalk] = useState(null); // 3MT slide and script
   const exportRefs = useRef([]);
   const previewRef = useRef(null);
 
@@ -183,6 +186,7 @@ export default function PaperDrop() {
   }, [result, paper]);
 
   const check = useMemo(() => result ? factCheck(cards, abstract, result.facts, paper || {}) : null, [result, cards, abstract, paper]);
+  const talkCheck = useMemo(() => talk ? factCheck([{ type: "3mt", ...talk.slide }, { type: "script", parts: talk.script }], abstract, talk.facts, paper || {}) : null, [talk, abstract, paper]);
 
   const paperUrl = paper?.doi ? `https://doi.org/${paper.doi}` : (paper?.url || (cards[4]?.doi && cards[4].doi !== "NA" ? `https://doi.org/${cards[4].doi}` : ""));
   const shareUrl = shareId ? `${window.location.origin}/c/${shareId}` : "";
@@ -204,7 +208,7 @@ export default function PaperDrop() {
     const req = ++imageReq.current;
     try {
       const res = await fetch(`/api/image?src=${encodeURIComponent(img.url)}`);
-      if (!res.ok) throw new Error("image");
+      if (!res.ok || !(res.headers.get("content-type") || "").startsWith("image/")) throw new Error("image");
       const blob = await res.blob();
       const dataUrl = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
       if (req === imageReq.current) setImage({ ...img, dataUrl });
@@ -216,7 +220,7 @@ export default function PaperDrop() {
 
   function resetOutputs() {
     imageReq.current++;
-    setResult(null); setImage(null); setActive(0); setShareId(""); setFiles(null); setErr("");
+    setResult(null); setTalk(null); setImage(null); setActive(0); setShareId(""); setFiles(null); setErr("");
   }
 
   function startOver() {
@@ -247,16 +251,17 @@ export default function PaperDrop() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ abstract, audience, meta: paper ? { title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year, doi: paper.doi } : undefined }),
+        body: JSON.stringify({ abstract, audience, format, meta: paper ? { title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year, doi: paper.doi } : undefined }),
       });
       const data = await res.json();
-      if (!res.ok || !data.result) throw new Error(data.error || "failed");
-      setResult(data.result);
+      const out = format === "3mt" ? data.talk : data.result;
+      if (!res.ok || !out) throw new Error(data.error || "failed");
+      if (format === "3mt") setTalk(out); else setResult(out);
       setTimeout(() => previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
-      if (data.result.imageQuery) {
-        fetch(`/api/image?q=${encodeURIComponent(data.result.imageQuery)}`).then(r => r.json()).then(d => { if (d.image) loadImage(d.image); }).catch(() => {});
+      if (out.imageQuery) {
+        fetch(`/api/image?q=${encodeURIComponent(out.imageQuery)}`).then(r => r.json()).then(d => { if (d.image) loadImage(d.image); }).catch(() => {});
       }
-    } catch { setErr("Couldn't generate cards. Try again, or check the abstract."); }
+    } catch { setErr(format === "3mt" ? "Couldn't make the 3MT slide. Try again, or check the abstract." : "Couldn't generate cards. Try again, or check the abstract."); }
     finally { setLoading(false); }
   }
 
@@ -368,23 +373,42 @@ export default function PaperDrop() {
               </div>
 
               <div>
+                <label style={ui.label}>What do you want to make?</label>
+                <div style={{ display: "flex", gap: 6 }}>
+                  {[{ id: "carousel", label: "📱 Social carousel" }, { id: "3mt", label: "🎤 3MT slide + script" }].map(f => (
+                    <button key={f.id} onClick={() => setFormat(f.id)} style={{ flex: 1, padding: "11px 4px", borderRadius: 12, fontSize: 12, fontWeight: 800, cursor: "pointer", border: format === f.id ? "1px solid transparent" : "1px solid rgba(255,255,255,0.1)", background: format === f.id ? "linear-gradient(135deg,#7c3aed,#db2777)" : "rgba(255,255,255,0.04)", color: format === f.id ? "white" : "rgba(255,255,255,0.55)" }}>{f.label}</button>
+                  ))}
+                </div>
+                {format === "3mt" && <p style={{ fontSize: 11, color: "rgba(255,255,255,0.45)", margin: "8px 0 0", lineHeight: 1.5 }}>One static slide and a spoken script under three minutes, for Three Minute Thesis and other short research talks.</p>}
+              </div>
+
+              {format === "carousel" && <div>
                 <label style={ui.label}>Who is it for?</label>
                 <div style={{ display: "flex", gap: 6 }}>
                   {AUDIENCES.map(a => (
                     <button key={a.id} onClick={() => setAudience(a.id)} style={{ flex: 1, padding: "10px 4px", borderRadius: 12, fontSize: 12, fontWeight: 800, cursor: "pointer", border: audience === a.id ? "1px solid transparent" : "1px solid rgba(255,255,255,0.1)", background: audience === a.id ? "linear-gradient(135deg,#7c3aed,#db2777)" : "rgba(255,255,255,0.04)", color: audience === a.id ? "white" : "rgba(255,255,255,0.55)" }}>{a.label}</button>
                   ))}
                 </div>
-              </div>
+              </div>}
 
               <button onClick={generate} disabled={!canGenerate} style={{ ...ui.primaryBtn, padding: 15, fontSize: 13, letterSpacing: "0.15em", textTransform: "uppercase", opacity: canGenerate ? 1 : 0.4, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, boxShadow: canGenerate ? "0 0 40px rgba(124,58,237,0.35)" : "none" }}>
-                {loading ? <><Dots /><span>Generating…</span></> : result ? "Regenerate" : "Generate carousel"}
+                {loading ? <><Dots /><span>Generating…</span></> : (result || talk) ? "Regenerate" : format === "3mt" ? "Make my 3MT slide" : "Generate carousel"}
               </button>
               {err && <p style={{ color: "#f87171", fontSize: 13, textAlign: "center", margin: 0 }}>{err}</p>}
-              {result && <button onClick={startOver} style={{ ...ui.ghostBtn }}>Start a new paper</button>}
+              {(result || talk) && <button onClick={startOver} style={{ ...ui.ghostBtn }}>Start a new paper</button>}
             </div>
           )}
 
-          {(!shared || shared.id) && (
+          {talk && (
+            <div ref={previewRef} style={{ display: "flex", flexDirection: "column", gap: 16, scrollMarginTop: 16 }}>
+              <ThreeMTView talk={talk} image={image} paper={paper} onError={setErr} factPanel={<FactPanel check={talkCheck} />} />
+              {paperUrl && (
+                <a href={paperUrl} target="_blank" rel="noreferrer" style={{ ...ui.ghostBtn, textAlign: "center", textDecoration: "none", color: "#5eead4", borderColor: "rgba(94,234,212,0.35)" }}>📄 Read the full paper</a>
+              )}
+            </div>
+          )}
+
+          {!talk && (!shared || shared.id) && (
             <div ref={previewRef} style={{ display: "flex", flexDirection: "column", gap: 16, scrollMarginTop: 16 }}>
               {!result && !shared && <p style={{ textAlign: "center", fontSize: 12, color: "rgba(255,255,255,0.35)", margin: 0 }}>Example preview</p>}
               <Preview cards={cards} image={image} check={check} active={active} setActive={setActive} />
