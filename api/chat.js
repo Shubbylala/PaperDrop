@@ -2,7 +2,7 @@ export const config = { runtime: "edge" };
 
 // The prompt, model and limits live here on the server, so nobody can use
 // this endpoint (and your API key) for anything except PaperDrop cards.
-const MODEL = process.env.PAPERDROP_MODEL || "claude-sonnet-4-20250514";
+const MODEL = process.env.PAPERDROP_MODEL || "claude-haiku-5-5";
 const MAX_TOKENS = 1000;
 const MAX_ABSTRACT_CHARS = 5000;
 
