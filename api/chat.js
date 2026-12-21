@@ -32,7 +32,7 @@ Return ONLY one JSON object, with no markdown and no backticks, in exactly this 
     {"type":"cover","emoji":"<one emoji>","kicker":"<2 to 3 words such as New study or Fresh research>","headline":"<curiosity hook, max 10 words>"},
     {"type":"context","emoji":"<one emoji>","headline":"<the question or backstory, max 8 words>","text":"<two short sentences, max 34 words in total>"},
     {"type":"methods","emoji":"<one emoji>","headline":"<max 6 words>","stats":[{"icon":"<emoji>","value":"<max 14 characters>","label":"<max 5 words>"},{"icon":"<emoji>","value":"<max 14 characters>","label":"<max 5 words>"},{"icon":"<emoji>","value":"<max 14 characters>","label":"<max 5 words>"}]},
-    {"type":"finding","emoji":"<one emoji>","headline":"<max 8 words>","bigStat":"<the single most important number with its unit, max 8 characters; if the abstract has no number, 1 or 2 short words>","comparison":"<max 16 words of context>"},
+    {"type":"finding","emoji":"<one emoji>","headline":"<max 8 words>","bigStat":"<the single most important number with its unit, max 8 characters; empty string if the key result has no number>","comparison":"<max 16 words of context>"},
     {"type":"so-what","emoji":"<one emoji>","points":["<max 16 words>","<max 16 words>","<max 16 words>"]},
     {"type":"citation","emoji":"📄","authors":"<First author surname et al.>","journal":"<journal>","year":"<year>","doi":"<DOI or NA>"}
   ],
@@ -44,7 +44,7 @@ Return ONLY one JSON object, with no markdown and no backticks, in exactly this 
 
 Accuracy rules (most important):
 - Use ONLY facts stated in the abstract or the paper details. Never invent numbers, sample sizes, durations, institutions or effects. The backstory may use widely known everyday context, but no new data.
-- Every number on the cards must appear in the abstract. If the abstract gives no number for a stat or the bigStat, use a short honest qualitative value instead (for example "Review" or "Lab study").
+- Every number on the cards must appear in the abstract. If the abstract gives no number for a stat, use a short honest qualitative value instead (for example "Review" or "Lab study"). If the key result has no number, leave bigStat empty and put the result itself in the finding headline.
 - Every entry in facts must quote the abstract word for word.
 - Keep the hook punchy but true to the finding; never claim more than the authors claim.
 - Use everyday words that are still correct (for example, "rust" means iron oxide only; say "corrosion" or "oxidation" for other metals).

@@ -195,6 +195,18 @@ export function CardView({ card, index, total, image, checked }) {
         </div>
       </>
     );
+  } else if (card.type === "finding" && !/\d/.test(card.bigStat || "")) {
+    // No number to show: the result itself becomes the big statement.
+    body = (
+      <>
+        <Emoji e={card.emoji} size={170} />
+        <div style={{ flex: 1 }} />
+        <Fit text={card.headline} max={112} height={520} color={tc} lh={1.08} />
+        <div style={{ height: 34 }} />
+        <Fit text={card.comparison} max={50} min={18} height={200} weight={600} color={mc} lh={1.32} />
+        <div style={{ flex: 1 }} />
+      </>
+    );
   } else if (card.type === "finding") {
     body = (
       <>
