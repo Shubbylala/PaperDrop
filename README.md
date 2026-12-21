@@ -4,7 +4,7 @@
 
 **Live demo:** https://paperdrop-iota.vercel.app
 
-PaperDrop turns a journal abstract into a five-card, swipeable carousel that reads like a social media post. Paste an abstract, and in a few seconds you get cards you can tap through on a phone-style preview.
+PaperDrop turns a research paper into a five-card, swipeable carousel that reads like a social media post. Paste a paper link (DOI, journal page, arXiv, PubMed or PMC) or the abstract itself, and in a few seconds you get cards you can tap through on a phone-style preview.
 
 ## What it makes
 
@@ -16,6 +16,10 @@ Every abstract becomes five cards:
 4. **Why it matters:** three plain-language takeaways
 5. **The source:** authors, journal and DOI
 
+## Where the paper details come from
+
+Paste a link and PaperDrop looks the paper up in free scholarly databases: OpenAlex, Crossref, Europe PMC, Semantic Scholar and arXiv, falling back to the citation tags on the publisher's own page. The citation card uses those real details, and the cards are told never to invent numbers that aren't in the abstract.
+
 ## Why
 
 Most research never leaves the journal. PaperDrop is for scientists, students and science communicators who want to share real findings in the format people actually scroll through, while still pointing readers back to the original paper.
@@ -25,6 +29,7 @@ Most research never leaves the journal. PaperDrop is for scientists, students an
 - React 18 + Vite 5
 - Vercel Edge Function (`api/chat.js`) that forwards requests to the Anthropic API
 - Claude for turning the abstract into structured card content
+- OpenAlex, Crossref, Europe PMC, Semantic Scholar and arXiv APIs for paper lookup (`api/paper.js`)
 
 ## Run it locally
 
@@ -53,7 +58,6 @@ The API route only accepts an abstract (up to 5,000 characters) from PaperDrop's
 ## Roadmap
 
 - Export cards as images for Instagram and LinkedIn
-- Fetch an abstract straight from a DOI
 - Per-user rate limiting on the API route
 - Custom color themes
 
