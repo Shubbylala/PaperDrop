@@ -1,9 +1,11 @@
 export const config = { runtime: "edge" };
 
+import { checkOrigin, json, preflight } from "./_shared.js";
+
 // The prompt, model and limits live here on the server, so nobody can use
 // this endpoint (and your API key) for anything except PaperDrop cards.
 const MODEL = process.env.PAPERDROP_MODEL || "claude-haiku-5-5";
-const MAX_TOKENS = 1000;
+const MAX_TOKENS = 1200;
 const MAX_ABSTRACT_CHARS = 5000;
 
 const SYSTEM_PROMPT = `You convert journal abstracts into Gen Z social media carousels. Return ONLY valid JSON array of exactly 5 objects. No markdown, no backticks.
@@ -13,45 +15,37 @@ const SYSTEM_PROMPT = `You convert journal abstracts into Gen Z social media car
   {"type":"finding","emoji":"<emoji>","label":"KEY DATA","headline":"<short phrase>","bigStat":"<key number or %>","comparison":"<10 words of context>","bg":"linear-gradient(135deg,#e11d48,#ea580c)"},
   {"type":"so-what","emoji":"<emoji>","label":"WHY IT MATTERS","points":["<12 words>","<12 words>","<12 words>"],"bg":"linear-gradient(135deg,#d97706,#ca8a04)","dark":true},
   {"type":"citation","emoji":"<emoji>","label":"THE SOURCE","authors":"<Last et al Year>","journal":"<Journal>","doi":"<DOI or NA>","bg":"linear-gradient(135deg,#0d9488,#0891b2)"}
-]`;
+]
 
-function allowedOrigins() {
-  // Comma-separated list, e.g. "https://paperdrop.vercel.app,https://www.yourdomain.com"
-  const list = (process.env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
-  if (process.env.VERCEL_URL) list.push(`https://${process.env.VERCEL_URL}`);
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) list.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
-  return list;
-}
+Accuracy rules (most important):
+- Use ONLY facts stated in the abstract or the paper details. Never invent numbers, sample sizes, durations, institutions or effects.
+- If the abstract gives no number for a stat or bigStat, use a short honest qualitative value instead (for example "New method" or "Lab study").
+- Keep the hook punchy but true to the finding; no exaggeration beyond what the authors claim.
+- For the citation card, copy authors, journal, year and DOI from the paper details when provided; otherwise from the abstract; use "NA" if unknown.`;
 
-function json(data, status, origin) {
-  const headers = { "Content-Type": "application/json", "Vary": "Origin" };
-  if (origin) headers["Access-Control-Allow-Origin"] = origin;
-  return new Response(JSON.stringify(data), { status, headers });
+function cleanMeta(meta) {
+  if (!meta || typeof meta !== "object") return null;
+  const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  const out = {
+    title: str(meta.title, 400),
+    authors: Array.isArray(meta.authors) ? meta.authors.filter(a => typeof a === "string").slice(0, 8).map(a => a.slice(0, 80)) : [],
+    journal: str(meta.journal, 200),
+    year: str(String(meta.year ?? ""), 4),
+    doi: str(meta.doi, 200),
+  };
+  return out.title || out.doi ? out : null;
 }
 
 export default async function handler(request) {
-  const origin = request.headers.get("origin") || "";
-  const allowed = allowedOrigins();
-  const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-  const originOk = !origin || allowed.includes(origin) || (isLocal && process.env.VERCEL_ENV !== "production");
+  const origin = checkOrigin(request);
   // Browsers always send Origin on cross-site POSTs, so a foreign site is refused here.
-  if (!originOk) return json({ error: "Origin not allowed" }, 403);
-
-  if (request.method === "OPTIONS") {
-    return new Response(null, {
-      headers: {
-        "Access-Control-Allow-Origin": origin,
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type",
-        "Vary": "Origin",
-      },
-    });
-  }
+  if (origin === null) return json({ error: "Origin not allowed" }, 403);
+  if (request.method === "OPTIONS") return preflight(origin);
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
 
-  let abstract;
+  let abstract, meta;
   try {
-    ({ abstract } = await request.json());
+    ({ abstract, meta } = await request.json());
   } catch {
     return json({ error: "Invalid JSON" }, 400, origin);
   }
@@ -61,6 +55,11 @@ export default async function handler(request) {
   if (abstract.length > MAX_ABSTRACT_CHARS) {
     return json({ error: `Abstract is too long (max ${MAX_ABSTRACT_CHARS} characters)` }, 413, origin);
   }
+
+  const m = cleanMeta(meta);
+  const details = m
+    ? `Paper details:\nTitle: ${m.title || "NA"}\nAuthors: ${m.authors.join(", ") || "NA"}\nJournal: ${m.journal || "NA"}\nYear: ${m.year || "NA"}\nDOI: ${m.doi || "NA"}\n\n`
+    : "";
 
   try {
     const response = await fetch("https://api.anthropic.com/v1/messages", {
@@ -74,7 +73,7 @@ export default async function handler(request) {
         model: MODEL,
         max_tokens: MAX_TOKENS,
         system: SYSTEM_PROMPT,
-        messages: [{ role: "user", content: `Convert this abstract: ${abstract.trim()}` }],
+        messages: [{ role: "user", content: `${details}Convert this abstract: ${abstract.trim()}` }],
       }),
     });
     const data = await response.json();

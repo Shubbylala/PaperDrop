@@ -129,6 +129,28 @@ export default function PaperDrop() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [err, setErr] = useState("");
+  const [link, setLink] = useState("");
+  const [paper, setPaper] = useState(null);
+  const [fetching, setFetching] = useState(false);
+  const [linkMsg, setLinkMsg] = useState("");
+
+  async function fetchPaper() {
+    if (!link.trim() || fetching) return;
+    setFetching(true); setLinkMsg(""); setPaper(null);
+    try {
+      const res = await fetch("/api/paper", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ input: link.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.paper) { setLinkMsg(data.error || "Couldn't find that paper."); return; }
+      setPaper(data.paper);
+      if (data.paper.abstract) setAbstract(data.paper.abstract);
+      else setLinkMsg("Found the paper, but its abstract isn't public. Paste the abstract below.");
+    } catch { setLinkMsg("Lookup failed. Try again, or paste the abstract below."); }
+    finally { setFetching(false); }
+  }
 
   async function generate() {
     if (!abstract.trim()) return;
@@ -137,7 +159,7 @@ export default function PaperDrop() {
       const res = await fetch("/api/chat", {
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({ abstract }),
+        body: JSON.stringify({ abstract, meta: paper ? { title:paper.title, authors:paper.authors, journal:paper.journal, year:paper.year, doi:paper.doi } : undefined }),
       });
       const data = await res.json();
       const text = data.content?.find(b=>b.type==="text")?.text || "";
@@ -172,14 +194,39 @@ export default function PaperDrop() {
             </span>
           </h1>
           <p style={{color:"rgba(255,255,255,0.35)",fontSize:16,maxWidth:360,margin:"0 auto",lineHeight:1.65}}>
-            Paste an abstract. Get a Gen Z-ready carousel in seconds.
+            Paste a paper link, DOI or abstract. Get a scroll-worthy carousel in seconds.
           </p>
         </div>
 
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:60,alignItems:"start"}}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(300px,1fr))",gap:48,alignItems:"start"}}>
           <div style={{display:"flex",flexDirection:"column",gap:16}}>
             <div>
-              <label style={{fontSize:10,fontWeight:900,letterSpacing:"0.2em",color:"rgba(255,255,255,0.3)",textTransform:"uppercase",display:"block",marginBottom:10}}>Paste your abstract</label>
+              <label style={{fontSize:10,fontWeight:900,letterSpacing:"0.2em",color:"rgba(255,255,255,0.3)",textTransform:"uppercase",display:"block",marginBottom:10}}>Paste a paper link or DOI</label>
+              <div style={{display:"flex",gap:8}}>
+                <input value={link} onChange={e=>{setLink(e.target.value); setPaper(null); setLinkMsg("");}}
+                  onKeyDown={e=>{ if (e.key==="Enter") fetchPaper(); }}
+                  placeholder="doi.org/..., arxiv.org/abs/..., PubMed or journal link"
+                  inputMode="url" autoCapitalize="none" autoCorrect="off"
+                  style={{flex:1,minWidth:0,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:14,padding:"13px 14px",fontSize:13,color:"rgba(255,255,255,0.8)",outline:"none",fontFamily:"inherit"}}
+                />
+                <button onClick={fetchPaper} disabled={!link.trim() || fetching}
+                  style={{padding:"0 18px",borderRadius:14,border:"1px solid rgba(124,58,237,0.4)",background:"rgba(124,58,237,0.18)",color:"#ddd6fe",fontWeight:800,fontSize:12,letterSpacing:"0.08em",textTransform:"uppercase",cursor:link.trim() && !fetching ? "pointer" : "not-allowed"}}>
+                  {fetching ? "Finding..." : "Fetch"}
+                </button>
+              </div>
+              {paper && (
+                <div style={{marginTop:10,background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.07)",borderRadius:12,padding:"10px 12px"}}>
+                  <p style={{margin:0,fontSize:12,fontWeight:700,color:"rgba(255,255,255,0.8)",lineHeight:1.45}}>{paper.title}</p>
+                  <p style={{margin:"4px 0 0",fontSize:11,color:"rgba(255,255,255,0.4)"}}>
+                    {[paper.authors?.length ? `${paper.authors[0]}${paper.authors.length>1?" et al.":""}` : "", paper.journal, paper.year].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
+              )}
+              {linkMsg && <p style={{color:"#fbbf24",fontSize:12,margin:"8px 0 0"}}>{linkMsg}</p>}
+            </div>
+            <div style={{textAlign:"center",fontSize:10,fontWeight:800,letterSpacing:"0.2em",color:"rgba(255,255,255,0.2)"}}>OR</div>
+            <div>
+              <label style={{fontSize:10,fontWeight:900,letterSpacing:"0.2em",color:"rgba(255,255,255,0.3)",textTransform:"uppercase",display:"block",marginBottom:10}}>{paper?.abstract ? "Abstract (fetched, edit if you like)" : "Paste your abstract"}</label>
               <textarea value={abstract} onChange={e=>setAbstract(e.target.value)}
                 placeholder="Paste a journal abstract here..."
                 rows={9}
@@ -195,7 +242,7 @@ export default function PaperDrop() {
             </button>
             {err && <p style={{color:"#f87171",fontSize:13,textAlign:"center",margin:0}}>{err}</p>}
             <div style={{display:"flex",flexWrap:"wrap",gap:7}}>
-              {["5 swipe cards","Share-ready","Citation included","Gen Z tone"].map(f=>(
+              {["Paste a link","5 swipe cards","Citation included","No made-up numbers"].map(f=>(
                 <span key={f} style={{fontSize:11,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:99,padding:"4px 12px",color:"rgba(255,255,255,0.35)",fontWeight:600}}>{f}</span>
               ))}
             </div>
