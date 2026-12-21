@@ -2,6 +2,8 @@
 
 **Making science scroll-worthy.**
 
+**Live demo:** https://paperdrop-iota.vercel.app
+
 PaperDrop turns a journal abstract into a five-card, swipeable carousel that reads like a social media post. Paste an abstract, and in a few seconds you get cards you can tap through on a phone-style preview.
 
 ## What it makes
