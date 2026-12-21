@@ -152,6 +152,7 @@ export default function PaperDrop() {
   const [shared, setShared] = useState(null); // carousel opened from a short link
   const [format, setFormat] = useState("carousel"); // "carousel" or "3mt"
   const [talk, setTalk] = useState(null); // 3MT slide and script
+  const [instOverride, setInstOverride] = useState(null); // user-edited institution on the cover
   const exportRefs = useRef([]);
   const previewRef = useRef(null);
 
@@ -178,7 +179,7 @@ export default function PaperDrop() {
     if (!paper) return base;
     return base.map(c => c.type === "cover" ? {
       ...c,
-      institution: paper.institutions?.[0] || c.institution,
+      institution: instOverride ?? (paper.institutions?.[0] || c.institution),
       journal: paper.journal || c.journal,
       year: paper.year || c.year,
     } : c.type !== "citation" ? c : {
@@ -189,7 +190,7 @@ export default function PaperDrop() {
       year: paper.year || c.year,
       doi: paper.doi || c.doi,
     });
-  }, [result, paper]);
+  }, [result, paper, instOverride]);
 
   const check = useMemo(() => result ? factCheck(cards, abstract, result.facts, paper || {}) : null, [result, cards, abstract, paper]);
   const talkCheck = useMemo(() => talk ? factCheck([{ type: "3mt", ...talk.slide }, { type: "script", parts: talk.script }], abstract, talk.facts, paper || {}) : null, [talk, abstract, paper]);
@@ -226,7 +227,7 @@ export default function PaperDrop() {
 
   function resetOutputs() {
     imageReq.current++;
-    setResult(null); setTalk(null); setImage(null); setActive(0); setShareId(""); setFiles(null); setErr("");
+    setResult(null); setTalk(null); setImage(null); setInstOverride(null); setActive(0); setShareId(""); setFiles(null); setErr("");
   }
 
   function startOver() {
@@ -426,6 +427,15 @@ export default function PaperDrop() {
               {result && (
                 <>
                   <FactPanel check={check} />
+
+                  {cards[0]?.type === "cover" && !shared?.id && (
+                    <div style={ui.panel}>
+                      <div style={{ ...ui.label, marginBottom: 8 }}>Cover credit</div>
+                      <input value={cards[0].institution || ""} onChange={e => { setInstOverride(e.target.value); setFiles(null); setShareId(""); }} placeholder="University or lab behind the study"
+                        style={{ ...ui.input, width: "100%", fontSize: 13 }} />
+                      <p style={{ fontSize: 11, color: "rgba(255,255,255,0.4)", margin: "6px 0 0" }}>Filled in from the paper's author list. Fix it if the wrong institution shows up.</p>
+                    </div>
+                  )}
 
                   <div style={ui.panel}>
                     <div style={{ ...ui.label, marginBottom: 8 }}>Post it</div>
