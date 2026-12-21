@@ -101,16 +101,22 @@ function fromInvertedIndex(idx) {
 
 // ---------- sources ----------
 
-// The first author's institution, plus the last (usually senior) author's if
-// different: what a reader would call "a study from X".
+// The institution most of the authors share (ties go to the first author's),
+// which is what a reader would call "a study from X".
 function leadInstitutions(authorships = []) {
-  if (!authorships.length) return [];
-  const names = (a) => (a?.institutions || []).map(i => i.display_name).filter(Boolean);
-  const out = [];
-  for (const n of [...names(authorships[0]).slice(0, 1), ...names(authorships[authorships.length - 1]).slice(0, 1)]) {
-    if (!out.includes(n)) out.push(n);
-  }
-  return out.slice(0, 2);
+  const count = new Map();
+  authorships.forEach((a, ai) => {
+    const seen = new Set();
+    for (const inst of a?.institutions || []) {
+      const n = inst?.display_name;
+      if (!n || seen.has(n)) continue;
+      seen.add(n);
+      const c = count.get(n) || { n, k: 0, first: ai };
+      c.k++;
+      count.set(n, c);
+    }
+  });
+  return [...count.values()].sort((x, y) => y.k - x.k || x.first - y.first).slice(0, 2).map(c => c.n);
 }
 
 async function openAlex(key) {

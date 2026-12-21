@@ -101,7 +101,7 @@ function CoverCard({ card, index, total, image }) {
     <div style={{ width: CARD_W, height: CARD_H, position: "relative", overflow: "hidden", fontFamily: FONT, color: "#fff", background: THEMES.cover.bg }}>
       {photo && <img src={image.dataUrl || image.url} crossOrigin="anonymous" alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
       {image && !photo && (
-        <div style={{ position: "absolute", left: 88, right: 88, top: 190, height: 520, borderRadius: 40, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+        <div style={{ position: "absolute", left: 88, right: 88, top: 190, height: 430, borderRadius: 40, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
           <img src={image.dataUrl || image.url} crossOrigin="anonymous" alt="" style={{ maxWidth: "90%", maxHeight: "90%", objectFit: "contain" }} />
         </div>
       )}
@@ -113,7 +113,7 @@ function CoverCard({ card, index, total, image }) {
           <span style={{ fontSize: 28, fontWeight: 800, color: "rgba(255,255,255,0.85)" }}>{index + 1}/{total}</span>
         </div>
         <div style={{ flex: 1 }} />
-        <Fit text={card.headline} max={118} min={48} height={410} color="#fff" lh={1.06} style={{ justifyContent: "flex-end", textShadow: "0 4px 30px rgba(0,0,0,0.35)" }} />
+        <Fit text={card.headline} max={118} min={44} height={image && !photo ? 300 : 410} color="#fff" lh={1.06} style={{ justifyContent: "flex-end", textShadow: "0 4px 30px rgba(0,0,0,0.35)" }} />
         <div style={{ height: 34 }} />
         {src.length > 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 10, borderLeft: "8px solid #fbbf24", paddingLeft: 28 }}>

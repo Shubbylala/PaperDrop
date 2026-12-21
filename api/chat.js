@@ -47,6 +47,7 @@ Accuracy rules (most important):
 - Every number on the cards must appear in the abstract. If the abstract gives no number for a stat or the bigStat, use a short honest qualitative value instead (for example "Review" or "Lab study").
 - Every entry in facts must quote the abstract word for word.
 - Keep the hook punchy but true to the finding; never claim more than the authors claim.
+- Use everyday words that are still correct (for example, "rust" means iron oxide only; say "corrosion" or "oxidation" for other metals).
 - For the citation card, copy authors, journal, year and DOI from the paper details when provided; use "NA" if unknown.`;
 
 // Three Minute Thesis (3MT): one static slide plus a spoken script. The
