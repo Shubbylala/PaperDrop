@@ -27,7 +27,7 @@ Most research never leaves the journal. PaperDrop is for scientists, students an
 ## Run it locally
 
 ```bash
-git clone https://github.com/Shubby007/PaperDrop.git
+git clone https://github.com/Shubbylala/PaperDrop.git
 cd PaperDrop
 npm install
 npm run dev
