@@ -5,7 +5,7 @@ import { checkOrigin, json, preflight } from "./_shared.js";
 // The prompt, model and limits live here on the server, so nobody can use
 // this endpoint (and your API key) for anything except PaperDrop cards.
 const MODEL = process.env.PAPERDROP_MODEL || "claude-haiku-5-5";
-const MAX_TOKENS = 1200;
+const MAX_TOKENS = 4000; // room for the model's thinking plus the five cards
 const MAX_ABSTRACT_CHARS = 5000;
 
 const SYSTEM_PROMPT = `You convert journal abstracts into Gen Z social media carousels. Return ONLY valid JSON array of exactly 5 objects. No markdown, no backticks.
@@ -82,7 +82,10 @@ export default async function handler(request) {
       console.error("Anthropic API error", response.status, data?.error?.type, data?.error?.message);
       return json({ error: "Card generation failed" }, 502, origin);
     }
-    return json({ content: data.content }, 200, origin);
+    if (data.stop_reason === "max_tokens") console.error("Card output hit max_tokens", data.usage);
+    // Only pass the visible text back to the browser.
+    const content = (data.content || []).filter(b => b.type === "text").map(b => ({ type: "text", text: b.text }));
+    return json({ content }, 200, origin);
   } catch (err) {
     console.error("PaperDrop request failed", err?.message);
     return json({ error: "Card generation failed" }, 500, origin);

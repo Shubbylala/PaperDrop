@@ -163,7 +163,9 @@ export default function PaperDrop() {
       });
       const data = await res.json();
       const text = data.content?.find(b=>b.type==="text")?.text || "";
-      const parsed = JSON.parse(text.replace(/```json|```/g,"").trim());
+      const raw = text.replace(/```json|```/g,"");
+      const parsed = JSON.parse(raw.slice(raw.indexOf("["), raw.lastIndexOf("]") + 1));
+      if (!Array.isArray(parsed) || parsed.length !== 5) throw new Error("bad cards");
       setCards(parsed); setDone(true);
     } catch { setErr("Could not generate cards. Check your abstract and try again."); }
     finally { setLoading(false); }
