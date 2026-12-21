@@ -22,6 +22,17 @@ const AUDIENCES = [
   { id: "scientists", label: "Scientists" },
 ];
 const LABELS = ["Hook", "Methods", "Finding", "So what", "Source"];
+const INSTAGRAM = "https://www.instagram.com/paperdrop.app/";
+
+function InstagramIcon({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
 
 const ui = {
   label: { fontSize: 10, fontWeight: 900, letterSpacing: "0.2em", color: "rgba(255,255,255,0.35)", textTransform: "uppercase", display: "block", marginBottom: 10 },
@@ -182,6 +193,7 @@ export default function PaperDrop() {
     if (paper?.title) parts.push(`📄 ${paper.title}`);
     if (paperUrl) parts.push(`Read the paper: ${paperUrl}`);
     if (shareUrl) parts.push(`Swipe the full breakdown: ${shareUrl}`);
+    parts.push("Made with @paperdrop.app");
     if (result.hashtags?.length) parts.push(result.hashtags.map(h => `#${h}`).join(" "));
     return parts.filter(Boolean).join("\n\n");
   }, [result, paper, paperUrl, shareUrl]);
@@ -293,12 +305,15 @@ export default function PaperDrop() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#07070d", color: "white", fontFamily: "'Inter',system-ui,sans-serif" }}>
-      <nav style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+      <nav style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "max(16px, env(safe-area-inset-top)) 20px 16px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
         <a href="/" onClick={e => { e.preventDefault(); startOver(); }} style={{ display: "flex", alignItems: "center", gap: 8, color: "white", textDecoration: "none" }}>
           <span style={{ fontSize: 24 }}>💧</span>
           <span style={{ fontWeight: 900, fontSize: 19, letterSpacing: "-0.03em" }}>PaperDrop</span>
         </a>
-        <a href="https://github.com/Shubbylala/PaperDrop" target="_blank" rel="noreferrer" style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.35)", textDecoration: "none", letterSpacing: "0.1em", textTransform: "uppercase" }}>Open source</a>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <a href={INSTAGRAM} target="_blank" rel="noreferrer" aria-label="PaperDrop on Instagram" style={{ color: "rgba(255,255,255,0.6)", display: "flex" }}><InstagramIcon size={20} /></a>
+          <a href="https://github.com/Shubbylala/PaperDrop" target="_blank" rel="noreferrer" style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.35)", textDecoration: "none", letterSpacing: "0.1em", textTransform: "uppercase" }}>Open source</a>
+        </div>
       </nav>
 
       <div style={{ maxWidth: 1000, margin: "0 auto", padding: "36px 20px 60px" }}>
@@ -414,6 +429,7 @@ export default function PaperDrop() {
         </div>
 
         <div style={{ marginTop: 60, textAlign: "center", color: "rgba(255,255,255,0.2)", fontSize: 11, lineHeight: 1.7 }}>
+          <a href={INSTAGRAM} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.55)", textDecoration: "none", fontWeight: 700, fontSize: 13, marginBottom: 10 }}><InstagramIcon size={16} /> @paperdrop.app</a><br />
           PaperDrop · making science scroll-worthy · open source, built with Claude<br />
           Paper details from OpenAlex, Crossref, Europe PMC, Semantic Scholar and arXiv. Images from Wikimedia Commons.
         </div>
