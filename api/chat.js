@@ -165,19 +165,34 @@ export default async function handler(request) {
     : "";
   const content = `${details}Abstract:\n${abstract.trim()}`;
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      if (is3MT) {
-        const talk = parse3MT(await callClaude(SYSTEM_PROMPT_3MT, content));
-        return json({ talk, format: "3mt" }, 200, origin);
+  // Long outputs (like a 3MT script) can take longer than the 25 seconds an
+  // Edge Function has to start answering. So the answer starts at once and
+  // sends a space every few seconds until the result is ready; JSON parsers
+  // ignore leading spaces, so the browser just reads the finished JSON.
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const keepAlive = setInterval(() => controller.enqueue(enc.encode(" ")), 5000);
+      let payload = { error: is3MT ? "3MT generation failed" : "Card generation failed" };
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          if (is3MT) {
+            payload = { talk: parse3MT(await callClaude(SYSTEM_PROMPT_3MT, content)), format: "3mt" };
+          } else {
+            payload = { result: parseResult(await callClaude(SYSTEM_PROMPT(audience), content)), audience };
+          }
+          break;
+        } catch (err) {
+          if (err.message === "upstream") break;
+          console.error("Bad model output, attempt", attempt, err.message);
+        }
       }
-      const text = await callClaude(SYSTEM_PROMPT(audience), content);
-      const result = parseResult(text);
-      return json({ result, audience }, 200, origin);
-    } catch (err) {
-      if (err.message === "upstream") break;
-      console.error("Bad model output, attempt", attempt, err.message);
-    }
-  }
-  return json({ error: "Card generation failed" }, 502, origin);
+      clearInterval(keepAlive);
+      controller.enqueue(enc.encode(JSON.stringify(payload)));
+      controller.close();
+    },
+  });
+  const headers = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+  if (origin) { headers["Access-Control-Allow-Origin"] = origin; headers["Vary"] = "Origin"; }
+  return new Response(stream, { status: 200, headers });
 }
