@@ -93,7 +93,7 @@ export async function findImage(query) {
 async function relay(src) {
   let u;
   try { u = new URL(src); } catch { return new Response("Bad image", { status: 400 }); }
-  if (u.protocol !== "https:" || u.hostname !== "upload.wikimedia.org") return new Response("Bad image", { status: 400 });
+  if (u.protocol !== "https:" || !["upload.wikimedia.org", "thumb.wikimedia.org"].includes(u.hostname)) return new Response("Bad image", { status: 400 });
   try {
     const res = await fetch(u, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10000) });
     const type = res.headers.get("content-type") || "";
