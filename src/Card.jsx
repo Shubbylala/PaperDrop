@@ -8,6 +8,8 @@ export const CARD_H = 1350;
 const PAD = 88;
 
 export const THEMES = {
+  cover: { bg: "linear-gradient(160deg,#1e1b4b,#581c87 55%,#9d174d)", label: "New study" },
+  context: { bg: "linear-gradient(135deg,#2563eb,#7c3aed)", label: "The backstory" },
   hook: { bg: "linear-gradient(135deg,#7c3aed,#4f46e5)", label: "The finding" },
   methods: { bg: "linear-gradient(135deg,#c026d3,#db2777)", label: "The study" },
   finding: { bg: "linear-gradient(135deg,#e11d48,#ea580c)", label: "Key data" },
@@ -36,7 +38,9 @@ export function Fit({ text, max, min = 18, height, weight = 900, color, lh = 1.1
       let size = max;
       el.style.fontSize = `${size}px`;
       let guard = 0;
-      while ((el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && size > min && guard++ < 80) {
+      const inner = el.firstElementChild;
+      const over = () => (inner ? inner.offsetHeight : el.scrollHeight) > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1 || (inner && inner.scrollWidth > el.clientWidth + 1);
+      while (over() && size > min && guard++ < 80) {
         size -= Math.max(1, Math.round(size * 0.05));
         el.style.fontSize = `${size}px`;
       }
@@ -88,7 +92,47 @@ function Emoji({ e, size = 120 }) {
   return <div style={{ fontSize: size, lineHeight: 1, height: size + 20 }}>{e}</div>;
 }
 
+// The cover is the first thing people see in the feed: a full-bleed picture,
+// a curiosity hook, and where the research comes from.
+function CoverCard({ card, index, total, image }) {
+  const photo = image && isPhoto(image);
+  const src = [card.institution, [card.journal, card.year].filter(x => x && x !== "NA").join(" · ")].filter(Boolean);
+  return (
+    <div style={{ width: CARD_W, height: CARD_H, position: "relative", overflow: "hidden", fontFamily: FONT, color: "#fff", background: THEMES.cover.bg }}>
+      {photo && <img src={image.dataUrl || image.url} crossOrigin="anonymous" alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
+      {image && !photo && (
+        <div style={{ position: "absolute", left: 88, right: 88, top: 190, height: 520, borderRadius: 40, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+          <img src={image.dataUrl || image.url} crossOrigin="anonymous" alt="" style={{ maxWidth: "90%", maxHeight: "90%", objectFit: "contain" }} />
+        </div>
+      )}
+      {!image && <div style={{ position: "absolute", left: 0, right: 0, top: 200, textAlign: "center", fontSize: 300, lineHeight: 1 }}>{card.emoji}</div>}
+      <div style={{ position: "absolute", inset: 0, background: photo ? "linear-gradient(180deg,rgba(0,0,0,0.45) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 38%,rgba(10,6,30,0.88) 70%,rgba(10,6,30,0.96) 100%)" : "linear-gradient(180deg,rgba(0,0,0,0) 50%,rgba(10,6,30,0.55) 100%)" }} />
+      <div style={{ position: "absolute", inset: 0, padding: PAD, display: "flex", flexDirection: "column" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 72 }}>
+          <span style={{ background: "#fbbf24", color: "#1c1917", fontSize: 30, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", padding: "14px 26px", borderRadius: 99 }}>{card.kicker || "New study"}</span>
+          <span style={{ fontSize: 28, fontWeight: 800, color: "rgba(255,255,255,0.85)" }}>{index + 1}/{total}</span>
+        </div>
+        <div style={{ flex: 1 }} />
+        <Fit text={card.headline} max={118} min={48} height={410} color="#fff" lh={1.06} style={{ justifyContent: "flex-end", textShadow: "0 4px 30px rgba(0,0,0,0.35)" }} />
+        <div style={{ height: 34 }} />
+        {src.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, borderLeft: "8px solid #fbbf24", paddingLeft: 28 }}>
+            {card.institution && <div style={{ fontSize: 36, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>🎓 {card.institution}</div>}
+            {src[card.institution ? 1 : 0] && <div style={{ fontSize: 32, fontWeight: 600, color: "rgba(255,255,255,0.78)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>📰 {src[card.institution ? 1 : 0]}</div>}
+          </div>
+        )}
+        <div style={{ height: 40 }} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 26, fontWeight: 700, color: "rgba(255,255,255,0.7)" }}>
+          <span style={{ fontSize: 22, maxWidth: 700, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{image ? `Image: ${image.credit} · ${image.license} · Wikimedia Commons` : ""}</span>
+          <span style={{ fontSize: 32, fontWeight: 900, color: "#fff", whiteSpace: "nowrap" }}>Swipe →</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function CardView({ card, index, total, image, checked }) {
+  if (card.type === "cover") return <CoverCard card={card} index={index} total={total} image={image} />;
   const theme = THEMES[card.type] || THEMES.hook;
   const dark = !!theme.dark;
   const tc = dark ? "#1c1917" : "#ffffff";
@@ -118,6 +162,17 @@ export function CardView({ card, index, total, image, checked }) {
         <Fit text={card.headline} max={128} height={430} color={tc} />
         <div style={{ height: 24 }} />
         <Fit text={card.subtext} max={52} min={18} height={200} weight={600} color={mc} lh={1.35} />
+      </>
+    );
+  } else if (card.type === "context") {
+    body = (
+      <>
+        <Emoji e={card.emoji} size={170} />
+        <div style={{ flex: 1 }} />
+        <Fit text={card.headline} max={104} height={360} color={tc} lh={1.08} />
+        <div style={{ height: 34 }} />
+        <Fit text={card.text} max={54} min={20} height={330} weight={600} color={mc} lh={1.38} />
+        <div style={{ flex: 1 }} />
       </>
     );
   } else if (card.type === "methods") {
@@ -186,6 +241,7 @@ export function CardView({ card, index, total, image, checked }) {
         <div style={{ background: "#ffffff", color: "#0f766e", borderRadius: 28, padding: "30px 36px", fontSize: 34, fontWeight: 900, textAlign: "center" }}>
           {doi ? `Read it: doi.org/${doi}` : "Read the full paper"}
         </div>
+        <div style={{ marginTop: 22, textAlign: "center", fontSize: 30, fontWeight: 800, color: tc }}>Follow @paperdrop.app for more science stories</div>
       </>
     );
   }

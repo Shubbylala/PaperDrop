@@ -31,6 +31,8 @@ function abstractNumbers(abstract, extra = []) {
 export function cardText(card) {
   switch (card.type) {
     case "hook": return [card.headline, card.subtext];
+    case "cover": return [card.headline];
+    case "context": return [card.headline, card.text];
     case "methods": return [card.headline, ...(card.stats || []).flatMap(s => [s.value, s.label])];
     case "finding": return [card.headline, card.bigStat, card.comparison];
     case "so-what": return [...(card.points || [])];

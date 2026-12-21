@@ -21,7 +21,7 @@ function newId() {
 function cleanCard(c) {
   if (!c || typeof c !== "object") return null;
   const out = { type: str(c.type, 20), emoji: str(c.emoji, 16) };
-  for (const k of ["headline", "subtext", "bigStat", "comparison", "authors", "journal", "year", "doi", "title"]) {
+  for (const k of ["headline", "subtext", "text", "kicker", "institution", "bigStat", "comparison", "authors", "journal", "year", "doi", "title"]) {
     if (c[k] != null) out[k] = str(String(c[k]), 400);
   }
   if (Array.isArray(c.stats)) out.stats = c.stats.slice(0, 3).map(s => ({ icon: str(s?.icon, 16), value: str(s?.value, 60), label: str(s?.label, 80) }));
@@ -30,9 +30,12 @@ function cleanCard(c) {
 }
 
 function cleanDoc(d) {
-  const cards = Array.isArray(d?.cards) ? d.cards.slice(0, 5).map(cleanCard) : [];
-  const types = ["hook", "methods", "finding", "so-what", "citation"];
-  if (cards.length !== 5 || cards.some((c, i) => !c || c.type !== types[i])) return null;
+  const cards = Array.isArray(d?.cards) ? d.cards.slice(0, 6).map(cleanCard) : [];
+  const layouts = [
+    ["cover", "context", "methods", "finding", "so-what", "citation"],
+    ["hook", "methods", "finding", "so-what", "citation"], // links made before the story format
+  ];
+  if (!layouts.some(t => t.length === cards.length && cards.every((c, i) => c && c.type === t[i]))) return null;
   const img = d.image && typeof d.image === "object" ? d.image : null;
   const okImg = img && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(img.url || "");
   return {

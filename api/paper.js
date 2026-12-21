@@ -101,6 +101,18 @@ function fromInvertedIndex(idx) {
 
 // ---------- sources ----------
 
+// The first author's institution, plus the last (usually senior) author's if
+// different: what a reader would call "a study from X".
+function leadInstitutions(authorships = []) {
+  if (!authorships.length) return [];
+  const names = (a) => (a?.institutions || []).map(i => i.display_name).filter(Boolean);
+  const out = [];
+  for (const n of [...names(authorships[0]).slice(0, 1), ...names(authorships[authorships.length - 1]).slice(0, 1)]) {
+    if (!out.includes(n)) out.push(n);
+  }
+  return out.slice(0, 2);
+}
+
 async function openAlex(key) {
   const mail = process.env.OPENALEX_MAILTO ? `?mailto=${encodeURIComponent(process.env.OPENALEX_MAILTO)}` : "";
   const w = await getJson(`https://api.openalex.org/works/${key}${mail}`).catch(() => null);
@@ -108,6 +120,7 @@ async function openAlex(key) {
   return {
     title: w.title || w.display_name || "",
     authors: (w.authorships || []).map(a => a.author?.display_name).filter(Boolean),
+    institutions: leadInstitutions(w.authorships),
     journal: w.primary_location?.source?.display_name || "",
     year: w.publication_year ? String(w.publication_year) : "",
     doi: (w.doi || "").replace(/^https?:\/\/doi\.org\//i, ""),
@@ -233,6 +246,7 @@ function merge(base, extra) {
   const out = { ...base };
   for (const k of ["title", "journal", "year", "doi", "url"]) if (!out[k] && extra[k]) out[k] = extra[k];
   if ((!out.authors || !out.authors.length) && extra.authors?.length) out.authors = extra.authors;
+  if ((!out.institutions || !out.institutions.length) && extra.institutions?.length) out.institutions = extra.institutions;
   if (!out.abstract && extra.abstract) { out.abstract = extra.abstract; out.source = `${out.source} + ${extra.source}`; }
   return out;
 }

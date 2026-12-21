@@ -6,8 +6,9 @@ import ThreeMTView from "./ThreeMT.jsx";
 
 const SAMPLE = {
   cards: [
-    { type: "hook", emoji: "🧠", headline: "Short sleep makes your memory leak", subtext: "A week of 5-hour nights cut how well adults remembered word pairs." },
-    { type: "methods", emoji: "🔬", headline: "How they tested it", stats: [{ icon: "👥", value: "120", label: "Adults in the trial" }, { icon: "🛏️", value: "5 hours", label: "Sleep per night" }, { icon: "📅", value: "7 nights", label: "Of restricted sleep" }] },
+    { type: "cover", emoji: "🧠", kicker: "New study", headline: "What one bad week of sleep does to your memory", institution: "Example University", journal: "Sample Journal", year: "2024" },
+    { type: "context", emoji: "🌙", headline: "We all cut sleep when life gets busy", text: "But does a few short nights really change how well we remember things? Researchers wanted a clear answer." },
+    { type: "methods", emoji: "🔬", headline: "So they put it to the test", stats: [{ icon: "👥", value: "120", label: "Adults in the trial" }, { icon: "🛏️", value: "5 hours", label: "Sleep per night" }, { icon: "📅", value: "7 nights", label: "Of restricted sleep" }] },
     { type: "finding", emoji: "📉", headline: "Word-pair recall dropped by", bigStat: "23%", comparison: "compared with people sleeping 8 hours" },
     { type: "so-what", emoji: "⚡", points: ["Skimping on sleep weakens how memories get stored", "The effect showed up in just one week", "Two nights of good sleep restored recall"] },
     { type: "citation", emoji: "📄", title: "Example paper: sleep restriction and memory", authors: "Example et al.", journal: "Sample Journal", year: "2024", doi: "" },
@@ -22,7 +23,7 @@ const AUDIENCES = [
   { id: "students", label: "Students" },
   { id: "scientists", label: "Scientists" },
 ];
-const LABELS = ["Hook", "Methods", "Finding", "So what", "Source"];
+const LABELS = { cover: "Cover", context: "Story", hook: "Hook", methods: "Study", finding: "Finding", "so-what": "So what", citation: "Source" };
 const INSTAGRAM = "https://www.instagram.com/paperdrop.app/";
 
 function InstagramIcon({ size = 18 }) {
@@ -91,8 +92,8 @@ function Preview({ cards, image, check, active, setActive }) {
         <button onClick={() => go(1)} disabled={active === cards.length - 1} style={{ ...ui.ghostBtn, opacity: active === cards.length - 1 ? 0.35 : 1 }}>Next →</button>
       </div>
       <div style={{ display: "flex", gap: 6, marginTop: 12, maxWidth: width, marginLeft: "auto", marginRight: "auto" }}>
-        {LABELS.map((l, i) => (
-          <button key={l} onClick={() => setActive(i)} style={{ flex: 1, padding: "8px 0", borderRadius: 10, fontSize: 11, fontWeight: 700, border: "none", cursor: "pointer", background: active === i ? "linear-gradient(135deg,#7c3aed,#db2777)" : "rgba(255,255,255,0.06)", color: active === i ? "white" : "rgba(255,255,255,0.4)" }}>{l}</button>
+        {cards.map(c => LABELS[c.type] || c.type).map((l, i) => (
+          <button key={i} onClick={() => setActive(i)} style={{ flex: 1, padding: "8px 0", borderRadius: 10, fontSize: 11, fontWeight: 700, border: "none", cursor: "pointer", background: active === i ? "linear-gradient(135deg,#7c3aed,#db2777)" : "rgba(255,255,255,0.06)", color: active === i ? "white" : "rgba(255,255,255,0.4)" }}>{l}</button>
         ))}
       </div>
     </div>
@@ -175,7 +176,12 @@ export default function PaperDrop() {
   const cards = useMemo(() => {
     const base = result?.cards || SAMPLE.cards;
     if (!paper) return base;
-    return base.map(c => c.type !== "citation" ? c : {
+    return base.map(c => c.type === "cover" ? {
+      ...c,
+      institution: paper.institutions?.[0] || c.institution,
+      journal: paper.journal || c.journal,
+      year: paper.year || c.year,
+    } : c.type !== "citation" ? c : {
       ...c,
       title: paper.title || c.title,
       authors: paper.authors?.length ? `${paper.authors[0]}${paper.authors.length > 1 ? " et al." : ""}` : c.authors,
@@ -188,7 +194,7 @@ export default function PaperDrop() {
   const check = useMemo(() => result ? factCheck(cards, abstract, result.facts, paper || {}) : null, [result, cards, abstract, paper]);
   const talkCheck = useMemo(() => talk ? factCheck([{ type: "3mt", ...talk.slide }, { type: "script", parts: talk.script }], abstract, talk.facts, paper || {}) : null, [talk, abstract, paper]);
 
-  const paperUrl = paper?.doi ? `https://doi.org/${paper.doi}` : (paper?.url || (cards[4]?.doi && cards[4].doi !== "NA" ? `https://doi.org/${cards[4].doi}` : ""));
+  const paperUrl = paper?.doi ? `https://doi.org/${paper.doi}` : (paper?.url || ((() => { const d = cards.find(c => c.type === "citation")?.doi; return d && d !== "NA" ? `https://doi.org/${d}` : ""; })()));
   const shareUrl = shareId ? `${window.location.origin}/c/${shareId}` : "";
 
   const captionText = useMemo(() => {
@@ -251,7 +257,7 @@ export default function PaperDrop() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ abstract, audience, format, meta: paper ? { title: paper.title, authors: paper.authors, journal: paper.journal, year: paper.year, doi: paper.doi } : undefined }),
+        body: JSON.stringify({ abstract, audience, format, meta: paper ? { title: paper.title, authors: paper.authors, institutions: paper.institutions, journal: paper.journal, year: paper.year, doi: paper.doi } : undefined }),
       });
       const data = await res.json();
       const out = format === "3mt" ? data.talk : data.result;
