@@ -1,4 +1,4 @@
-export const config = { runtime: "edge" };
+// Runs on Node (not Edge) because the Blob SDK needs Node modules.
 
 import { put, head } from "@vercel/blob";
 import { checkOrigin, json, preflight } from "./_shared.js";
@@ -49,7 +49,7 @@ function cleanDoc(d) {
   };
 }
 
-export default async function handler(request) {
+async function handler(request) {
   const origin = checkOrigin(request);
   if (origin === null) return json({ error: "Origin not allowed" }, 403);
   if (request.method === "OPTIONS") return preflight(origin);
@@ -87,3 +87,7 @@ export default async function handler(request) {
     return json({ error: "Couldn't create a link" }, 500, origin);
   }
 }
+
+export const GET = handler;
+export const POST = handler;
+export const OPTIONS = handler;
