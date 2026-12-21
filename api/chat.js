@@ -78,9 +78,14 @@ export default async function handler(request) {
       }),
     });
     const data = await response.json();
-    if (!response.ok) return json({ error: "Card generation failed" }, 502, origin);
+    if (!response.ok) {
+      // Logged for the owner in Vercel's runtime logs; never sent to the browser.
+      console.error("Anthropic API error", response.status, data?.error?.type, data?.error?.message);
+      return json({ error: "Card generation failed" }, 502, origin);
+    }
     return json({ content: data.content }, 200, origin);
-  } catch {
+  } catch (err) {
+    console.error("PaperDrop request failed", err?.message);
     return json({ error: "Card generation failed" }, 500, origin);
   }
 }
