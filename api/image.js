@@ -5,7 +5,7 @@ import { checkOrigin, json } from "./_shared.js";
 // Finds a freely licensed image of the paper's subject on Wikipedia /
 // Wikimedia Commons, with the author and license needed to credit it.
 
-const UA = "PaperDrop/1.0 (https://github.com/Shubbylala/PaperDrop)";
+const UA = "PaperDrop/1.0 (https://github.com/zeitgeist-hq/PaperDrop)";
 const FREE = /^(cc0|public domain|pd|cc by(-sa)? \d(\.\d)?|cc by(-sa)?)/i;
 // Skip biographies and portraits: the subject should be science, not a person.
 const PERSONISH = /\b(born|died|\(\d{4}[–-]\d{4}\)|scientist|chemist|physicist|biologist|politician|actor|actress|singer|footballer|businessman|businesswoman|writer|engineer|professor|president|company|corporation)\b/i;

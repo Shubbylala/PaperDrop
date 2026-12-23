@@ -324,7 +324,7 @@ export default function PaperDrop() {
         </a>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <a href={INSTAGRAM} target="_blank" rel="noreferrer" aria-label="PaperDrop on Instagram" style={{ color: "rgba(255,255,255,0.6)", display: "flex" }}><InstagramIcon size={20} /></a>
-          <a href="https://github.com/Shubbylala/PaperDrop" target="_blank" rel="noreferrer" style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.35)", textDecoration: "none", letterSpacing: "0.1em", textTransform: "uppercase" }}>Open source</a>
+          <a href="https://github.com/zeitgeist-hq/PaperDrop" target="_blank" rel="noreferrer" style={{ fontSize: 11, fontWeight: 700, color: "rgba(255,255,255,0.35)", textDecoration: "none", letterSpacing: "0.1em", textTransform: "uppercase" }}>Open source</a>
         </div>
       </nav>
 

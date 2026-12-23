@@ -8,7 +8,7 @@ import { checkOrigin, json, preflight } from "./_shared.js";
 
 const MAX_INPUT = 500;
 const MAX_ABSTRACT = 5000;
-const UA = "PaperDrop/1.0 (https://github.com/Shubbylala/PaperDrop)";
+const UA = "PaperDrop/1.0 (https://github.com/zeitgeist-hq/PaperDrop)";
 
 // ---------- identifier parsing ----------
 
